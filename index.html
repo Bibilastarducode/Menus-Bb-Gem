@@ -1,0 +1,229 @@
+<!-- ... existing code ... -->
+        .modal-backdrop {
+            position: fixed; inset: 0;
+            background: rgba(74, 53, 47, 0.48);
+            backdrop-filter: blur(4px);
+            display: none; align-items: center; justify-content: center;
+            padding: 16px; z-index: 9999;
+        }
+        .modal-backdrop.open { display: flex; }
+<!-- ... existing code ... -->
+    <!-- Modale Fiche Recette -->
+    <div id="recipe-modal" class="modal-backdrop" onclick="if(event.target === this) closeRecipeModal()">
+        <div class="recipe-modal-box" role="dialog" aria-modal="true" aria-labelledby="recipe-modal-title">
+            <div class="recipe-header">
+                <div>
+                    <span id="recipe-modal-cat" class="recipe-cat-badge">🍽️ Ma cuisine</span>
+                    <h3 id="recipe-modal-title" class="recipe-title">Recette</h3>
+                </div>
+                <button type="button" class="recipe-close-x" onclick="closeRecipeModal()" aria-label="Fermer">✕</button>
+            </div>
+
+            <div id="recipe-modal-meta" class="recipe-meta-row"></div>
+            <div id="recipe-modal-body"></div>
+
+            <div style="margin-top: 8px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between;">
+                <button type="button" class="toy-btn btn-citron" style="padding: 9px 14px; font-size: 0.9rem;" onclick="toggleRecipeEdit(true)">
+                    ✏️ Note / modifier ma recette
+                </button>
+                <button type="button" class="toy-btn btn-fraise" style="padding: 9px 16px; font-size: 0.9rem;" onclick="closeRecipeModal()">
+                    Fermer
+                </button>
+            </div>
+
+            <div id="recipe-edit-panel" class="recipe-edit-box hidden" style="margin-top: 12px;">
+                <label for="recipe-custom-textarea" style="font-family: 'Fredoka', sans-serif; font-size: 0.95rem; color: var(--caramel);">
+                    📝 Ma recette ou note personnelle :
+                </label>
+                <textarea id="recipe-custom-textarea" placeholder="Écris ici tes ingrédients, astuces ou étapes..."></textarea>
+                <div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 10px;">
+                    <button type="button" class="toy-btn btn-vanille" style="padding: 8px 14px; font-size: 0.86rem;" onclick="toggleRecipeEdit(false)">
+                        Annuler
+                    </button>
+                    <button type="button" class="toy-btn btn-menthe" style="padding: 8px 14px; font-size: 0.86rem;" onclick="saveCustomRecipeNote()">
+                        💾 Enregistrer
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modale Carnet Commun -->
+    <div id="shared-modal" class="modal-backdrop" onclick="if(event.target === this) closeSharedModal()">
+<!-- ... existing code ... -->
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function normalizeText(str) {
+            return String(str || "")
+                .toLowerCase()
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .replace(/[’'`]/g, "'")
+                .replace(/[^\w\s'()/-]/g, " ")
+                .replace(/\s+/g, " ")
+                .trim();
+        }
+
+        function lookupBaseRecipe(itemName) {
+            if (!itemName) return null;
+            if (RECIPES[itemName]) return RECIPES[itemName];
+            const target = normalizeText(itemName);
+            for (const key of Object.keys(RECIPES)) {
+                if (normalizeText(key) === target) return RECIPES[key];
+            }
+            return null;
+        }
+
+        function lookupCustomRecipe(itemName) {
+            if (!itemName) return "";
+            if (customRecipes[itemName]) return customRecipes[itemName];
+            const target = normalizeText(itemName);
+            for (const key of Object.keys(customRecipes)) {
+                if (normalizeText(key) === target) return customRecipes[key];
+            }
+            return "";
+        }
+
+        function findCategoryOfItem(itemName) {
+            const target = normalizeText(itemName);
+            for (const catKey of Object.keys(pantry)) {
+                if (pantry[catKey].some(i => normalizeText(i) === target)) return catKey;
+            }
+            return null;
+        }
+<!-- ... existing code ... -->
+        function openRecipeModal(itemName, categoryOverride = null) {
+            if (!itemName || itemName === "—") return;
+            currentOpenRecipeName = itemName;
+
+            const catKey = categoryOverride || findCategoryOfItem(itemName);
+            const catMeta = catKey && CATEGORIES[catKey] ? CATEGORIES[catKey] : { label: "Ma cuisine", emoji: "🍽️" };
+            const baseRecipe = lookupBaseRecipe(itemName);
+            const customNote = lookupCustomRecipe(itemName);
+<!-- ... existing code ... -->
+            } else {
+                metaEl.innerHTML = `<span class="recipe-meta-pill">✨ Recette personnalisée</span>`;
+                bodyEl.innerHTML = webLinksSectionHtml + `
+                    <div class="recipe-section">
+                        <h4>📖 Ma recette</h4>
+                        ${customNote
+                            ? `<p style="font-size: 0.95rem; font-weight: 700; white-space: pre-wrap;">${escapeHtml(customNote)}</p>`
+                            : `<p style="color: var(--texte-doux); font-weight: 600;">Aucune recette personnelle enregistrée pour ce plat. Clique sur « ✏️ Note / modifier ma recette » juste en dessous pour écrire la tienne !</p>`
+                        }
+                    </div>
+                `;
+            }
+
+            document.getElementById("recipe-custom-textarea").value = customNote;
+            toggleRecipeEdit(false);
+            document.getElementById("recipe-modal").classList.add("open");
+        }
+<!-- ... existing code ... -->
+        function mixPot() {
+            const container = document.getElementById("plates-container");
+            document.getElementById("generator-results").classList.remove("hidden");
+
+            if (currentMode === "duo") {
+                drawn.viande = pickRandom(pantry.viandesPoissons, drawn.viande);
+                drawn.acc = pickRandom(pantry.accompagnements, drawn.acc);
+                container.className = "plates-grid two-cols";
+                container.innerHTML = `
+                    <div class="plate-card theme-fraise shake-anim">
+                        <span class="plate-label">🥩 Viandes / Poissons</span>
+                        <button type="button" class="plate-value-btn js-open-recipe" data-dish="${escapeHtml(drawn.viande)}" data-category="viandesPoissons">
+                            <span>${escapeHtml(drawn.viande)}</span>
+                            <span class="plate-value-hint">📖 Voir la recette</span>
+                        </button>
+                        <div class="plate-actions">
+                            <button type="button" class="reroll-btn" onclick="rerollSingle('viande')">🎲 Relancer</button>
+                        </div>
+                    </div>
+                    <div class="plate-card theme-menthe shake-anim">
+                        <span class="plate-label">🥕 Accompagnements</span>
+                        <button type="button" class="plate-value-btn js-open-recipe" data-dish="${escapeHtml(drawn.acc)}" data-category="accompagnements">
+                            <span>${escapeHtml(drawn.acc)}</span>
+                            <span class="plate-value-hint">📖 Voir la recette</span>
+                        </button>
+                        <div class="plate-actions">
+                            <button type="button" class="reroll-btn" onclick="rerollSingle('acc')">🎲 Relancer</button>
+                        </div>
+                    </div>
+                `;
+            } else if (currentMode === "plat") {
+                drawn.plat = pickRandom(pantry.platsComposes, drawn.plat);
+                container.className = "plates-grid one-col";
+                container.innerHTML = `
+                    <div class="plate-card theme-citron shake-anim">
+                        <span class="plate-label">🍝 Plats Composés / Rapide / Simple</span>
+                        <button type="button" class="plate-value-btn js-open-recipe" data-dish="${escapeHtml(drawn.plat)}" data-category="platsComposes">
+                            <span>${escapeHtml(drawn.plat)}</span>
+                            <span class="plate-value-hint">📖 Voir la recette</span>
+                        </button>
+                        <div class="plate-actions">
+                            <button type="button" class="reroll-btn" onclick="rerollSingle('plat')">🎲 Relancer</button>
+                        </div>
+                    </div>
+                `;
+            } else {
+                drawn.dessert = pickRandom(pantry.desserts, drawn.dessert);
+                container.className = "plates-grid one-col";
+                container.innerHTML = `
+                    <div class="plate-card theme-myrtille shake-anim">
+                        <span class="plate-label">🧁 Desserts / Goûter</span>
+                        <button type="button" class="plate-value-btn js-open-recipe" data-dish="${escapeHtml(drawn.dessert)}" data-category="desserts">
+                            <span>${escapeHtml(drawn.dessert)}</span>
+                            <span class="plate-value-hint">📖 Voir la recette</span>
+                        </button>
+                        <div class="plate-actions">
+                            <button type="button" class="reroll-btn" onclick="rerollSingle('dessert')">🎲 Relancer</button>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+<!-- ... existing code ... -->
+                const renderBadges = (val) => {
+                    if (!val) return "";
+                    return val.split("+").map(s => s.trim()).filter(Boolean).map(dish =>
+                        `<button type="button" class="recipe-link-pill js-open-recipe" data-dish="${escapeHtml(dish)}">📖 ${escapeHtml(dish)}</button>`
+                    ).join("");
+                };
+<!-- ... existing code ... -->
+                        <div class="chips-wrap">
+                            ${items.map(item => {
+                                const author = dishMeta[item]?.addedBy;
+                                return `
+                                <span class="food-chip">
+                                    <button type="button" class="chip-open-btn js-open-recipe" data-dish="${escapeHtml(item)}" data-category="${escapeHtml(catKey)}">
+                                        <span>📖</span>
+                                        <span>${escapeHtml(item)}</span>
+                                        ${author ? `<span class="added-by-tag">${escapeHtml(author)}</span>` : ""}
+                                    </button>
+                                    <button type="button" class="chip-del" title="Supprimer" onclick="removeFoodItem('${catKey}', '${escapeHtml(item)}')">✕</button>
+                                </span>`;
+                            }).join("")}
+                        </div>
+<!-- ... existing code ... -->
+        // Délégation d'événements robuste pour ouvrir n'importe quelle fiche recette
+        document.addEventListener("click", (e) => {
+            const trigger = e.target.closest(".js-open-recipe");
+            if (trigger) {
+                e.preventDefault();
+                e.stopPropagation();
+                const dish = trigger.getAttribute("data-dish");
+                const category = trigger.getAttribute("data-category") || null;
+                if (dish) openRecipeModal(dish, category);
+            }
+        });
+
+        // ============================================================
+        // 9. INITIALISATION
+        // ============================================================
+<!-- ... existing code ... -->
